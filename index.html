@@ -1252,7 +1252,8 @@
       clip-path: inset(0% 0% 0% 0%);
     }
 
-    .member-card.is-revealed .member-cover {
+    .member-card.is-revealed .member-cover,
+    .member-card.is-peeking .member-cover {
       opacity: 0;
       pointer-events: none;
       clip-path: inset(0% 0% 100% 0%);
@@ -1307,7 +1308,8 @@
       transition: opacity 0.4s ease, filter 0.7s 0.15s var(--ease-expo), transform 0.75s var(--ease-expo);
     }
 
-    .member-card.is-revealed .member-photo {
+    .member-card.is-revealed .member-photo,
+    .member-card.is-peeking .member-photo {
       opacity: 1;
       filter: grayscale(0%) contrast(1.04);
       transform: scale(1);
@@ -1333,12 +1335,15 @@
     }
 
     .member-card.is-revealed .member-photo-wrap .cutout-tag,
-    .member-card.is-revealed .member-photo-wrap .member-status {
+    .member-card.is-revealed .member-photo-wrap .member-status,
+    .member-card.is-peeking .member-photo-wrap .cutout-tag,
+    .member-card.is-peeking .member-photo-wrap .member-status {
       opacity: 1;
       transform: scale(1) rotate(-3deg);
     }
 
-    .member-card.is-revealed .member-photo-wrap .member-status {
+    .member-card.is-revealed .member-photo-wrap .member-status,
+    .member-card.is-peeking .member-photo-wrap .member-status {
       transform: scale(1);
     }
 
@@ -2786,7 +2791,7 @@
               <div class="member-cover" aria-hidden="true">
                 <span class="cover-code">${esc(f.ticketCode)}</span>
                 <span class="cover-name">${esc(f.name)}</span>
-                <span class="cover-cta">Click to reveal photo ↗</span>
+                <span class="cover-cta">Hover or click name ↗</span>
               </div>
               <span class="cutout-tag">${esc(f.shortName)}</span>
               <span class="member-status">${esc(f.status)}</span>
@@ -2813,9 +2818,29 @@
       $$('[data-spark]').forEach((row) => row.addEventListener('click', (e) => burst(e.clientX, e.clientY, 22)));
       $$('[data-edit]').forEach((b) => b.addEventListener('click', () => openEditProfile(b.getAttribute('data-edit'))));
       $$('[data-reveal-photo]', $('#duo-grid')).forEach((el) => {
+        const id = el.getAttribute('data-reveal-photo');
         el.addEventListener('click', () => {
-          const id = el.getAttribute('data-reveal-photo');
           revealMemberCard(id, $(`#member-${id}`));
+        });
+        /* Move cursor over name or cover -> instant VHS glitch photo reveal! */
+        el.addEventListener('pointerenter', () => {
+          if (!window.matchMedia('(pointer: fine)').matches) return;
+          const card = $(`#member-${id}`);
+          if (!card || revealedIds.has(id)) return;
+          card.classList.add('is-peeking');
+          const wrap = $('.member-photo-wrap', card);
+          if (wrap && !reduced) {
+            wrap.classList.remove('is-card-glitch');
+            void wrap.offsetWidth;
+            wrap.classList.add('is-card-glitch');
+            clearTimeout(wrap._gT);
+            wrap._gT = setTimeout(() => wrap.classList.remove('is-card-glitch'), 520);
+          }
+        });
+        el.addEventListener('pointerleave', () => {
+          if (!window.matchMedia('(pointer: fine)').matches) return;
+          const card = $(`#member-${id}`);
+          if (card && !revealedIds.has(id)) card.classList.remove('is-peeking');
         });
       });
       $$('[data-toggle-reveal]', $('#duo-grid')).forEach((btn) => {
