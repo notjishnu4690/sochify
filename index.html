@@ -1220,26 +1220,134 @@
       overflow: hidden;
       border: 1px solid var(--border-strong);
       background: var(--bg-card);
-      transition: border-color 0.35s ease, transform 0.45s var(--ease-expo);
+      cursor: pointer;
+      transition: border-color 0.35s ease, transform 0.45s var(--ease-expo), box-shadow 0.35s ease;
     }
 
     .member-card:hover .member-photo-wrap {
       border-color: var(--accent);
       transform: translateY(-4px);
+      box-shadow: 0 18px 52px rgba(var(--accent-rgb), 0.22);
+    }
+
+    /* Mystery Name Cover — Photo is hidden until you click their name! */
+    .member-cover {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 0.9rem;
+      padding: 2rem;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(var(--accent-rgb), 0.22), transparent 62%),
+        linear-gradient(rgba(var(--accent-rgb), 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(var(--accent-rgb), 0.06) 1px, transparent 1px),
+        #07060b;
+      background-size: 100% 100%, 28px 28px, 28px 28px, 100% 100%;
+      transition: opacity 0.45s var(--ease-expo), transform 0.55s var(--ease-expo), clip-path 0.6s var(--ease-expo);
+      clip-path: inset(0% 0% 0% 0%);
+    }
+
+    .member-card.is-revealed .member-cover {
+      opacity: 0;
+      pointer-events: none;
+      clip-path: inset(0% 0% 100% 0%);
+    }
+
+    .cover-code {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .cover-name {
+      font-family: var(--font-display);
+      font-size: clamp(2.1rem, 4.4vw, 3.3rem);
+      line-height: 0.94;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #fff;
+    }
+
+    .cover-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.5rem 1.05rem;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #000;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      box-shadow: 0 8px 26px rgba(var(--accent-rgb), 0.4);
+      animation: pulseCta 2.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseCta {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
     }
 
     .member-photo {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      filter: grayscale(100%) contrast(1.08);
-      transform: scale(1.04);
-      transition: filter 0.55s var(--ease-expo), transform 0.65s var(--ease-expo);
+      opacity: 0;
+      filter: grayscale(100%) contrast(1.1);
+      transform: scale(1.12);
+      transition: opacity 0.4s ease, filter 0.7s 0.15s var(--ease-expo), transform 0.75s var(--ease-expo);
     }
 
-    .member-card:hover .member-photo {
+    .member-card.is-revealed .member-photo {
+      opacity: 1;
       filter: grayscale(0%) contrast(1.04);
-      transform: scale(1.0);
+      transform: scale(1);
+    }
+
+    .member-photo-wrap.is-card-glitch .member-photo {
+      animation: vhsJitter 0.48s steps(2, end) forwards;
+    }
+
+    .member-photo-wrap.is-card-glitch .glitch-layer--r {
+      animation: vhsSplitR 0.48s steps(2, end) forwards;
+    }
+
+    .member-photo-wrap.is-card-glitch .glitch-layer--c {
+      animation: vhsSplitC 0.48s steps(2, end) forwards;
+    }
+
+    .member-photo-wrap .cutout-tag,
+    .member-photo-wrap .member-status {
+      opacity: 0;
+      transform: scale(0.85);
+      transition: opacity 0.35s 0.15s ease, transform 0.45s 0.15s var(--ease-expo);
+    }
+
+    .member-card.is-revealed .member-photo-wrap .cutout-tag,
+    .member-card.is-revealed .member-photo-wrap .member-status {
+      opacity: 1;
+      transform: scale(1) rotate(-3deg);
+    }
+
+    .member-card.is-revealed .member-photo-wrap .member-status {
+      transform: scale(1);
+    }
+
+    .member-card:not(.is-revealed) .member-name {
+      cursor: pointer;
+    }
+
+    .member-name:hover {
+      color: var(--accent);
     }
 
     /* Bold violet cutout name strip on hover/active */
@@ -2241,7 +2349,7 @@
         <div class="duo-grid" id="duo-grid"></div>
 
         <div class="squad-banner">
-          <h2 class="squad-title">The Squad</h2>
+          <h2 class="squad-title">The Duo</h2>
         </div>
       </div>
     </section>
@@ -2645,30 +2753,84 @@
       return `<p class="member-bio">${esc(f.bio || f.subtitle)}</p>`;
     }
 
+    const revealedIds = new Set();
+
+    function revealMemberCard(id, card) {
+      if (!card) return;
+      if (!revealedIds.has(id)) {
+        revealedIds.add(id);
+        card.classList.add('is-revealed');
+        const wrap = $('.member-photo-wrap', card);
+        if (wrap && !reduced) {
+          wrap.classList.remove('is-card-glitch');
+          void wrap.offsetWidth;
+          wrap.classList.add('is-card-glitch');
+          setTimeout(() => wrap.classList.remove('is-card-glitch'), 560);
+        }
+        const toggleBtn = $('[data-toggle-reveal]', card);
+        if (toggleBtn) toggleBtn.textContent = 'Hide photo';
+        const r = card.getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top + Math.min(r.height * 0.35, 220), 28);
+      } else {
+        openSpotlight(id);
+      }
+    }
+
     function renderDuo() {
       $('#duo-grid').innerHTML = CONFIG.friends.map((raw) => {
         const f = getFriend(raw);
+        const isRev = revealedIds.has(f.id);
         return `
-          <article class="member-card" id="member-${esc(f.id)}">
-            <div class="member-photo-wrap" data-open-photo="${esc(f.id)}" title="Click to open spotlight">
+          <article class="member-card ${isRev ? 'is-revealed' : ''}" id="member-${esc(f.id)}">
+            <div class="member-photo-wrap" data-reveal-photo="${esc(f.id)}" title="Click to ${isRev ? 'open spotlight' : 'reveal photo'}">
+              <div class="member-cover" aria-hidden="true">
+                <span class="cover-code">${esc(f.ticketCode)}</span>
+                <span class="cover-name">${esc(f.name)}</span>
+                <span class="cover-cta">Click to reveal photo ↗</span>
+              </div>
               <span class="cutout-tag">${esc(f.shortName)}</span>
               <span class="member-status">${esc(f.status)}</span>
               <img class="member-photo" src="${esc(f.photo)}" alt="Portrait of ${esc(f.name)}" loading="lazy" style="object-position: ${esc(f.photoPosition)};" />
+              <img class="glitch-layer glitch-layer--r" src="${esc(f.photo)}" alt="" aria-hidden="true" style="object-position: ${esc(f.photoPosition)};" />
+              <img class="glitch-layer glitch-layer--c" src="${esc(f.photo)}" alt="" aria-hidden="true" style="object-position: ${esc(f.photoPosition)};" />
             </div>
             <div class="member-meta">
-              <h3 class="member-name" data-open-photo="${esc(f.id)}">${esc(f.name)}</h3>
+              <h3 class="member-name" data-reveal-photo="${esc(f.id)}" title="Click to reveal photo">${esc(f.name)}</h3>
               <p class="member-subtitle">${esc(f.subtitle)}</p>
             </div>
             <div class="member-detail">${buildFactsHtml(f)}</div>
-            <button type="button" class="btn btn-outline" data-edit="${esc(f.id)}" style="align-self: flex-start; padding: 0.5rem 1rem; font-size: 0.66rem;">
-              Edit subtitle &amp; facts
-            </button>
+            <div class="btn-row" style="justify-content: flex-start;">
+              <button type="button" class="btn btn-yellow" data-toggle-reveal="${esc(f.id)}" style="padding: 0.5rem 1rem; font-size: 0.66rem;">
+                ${isRev ? 'Hide photo' : 'Reveal photo'}
+              </button>
+              <button type="button" class="btn btn-outline" data-edit="${esc(f.id)}" style="padding: 0.5rem 1rem; font-size: 0.66rem;">
+                Edit subtitle &amp; facts
+              </button>
+            </div>
           </article>`;
       }).join('');
 
       $$('[data-spark]').forEach((row) => row.addEventListener('click', (e) => burst(e.clientX, e.clientY, 22)));
       $$('[data-edit]').forEach((b) => b.addEventListener('click', () => openEditProfile(b.getAttribute('data-edit'))));
-      $$('[data-open-photo]', $('#duo-grid')).forEach((el) => el.addEventListener('click', () => openSpotlight(el.getAttribute('data-open-photo'))));
+      $$('[data-reveal-photo]', $('#duo-grid')).forEach((el) => {
+        el.addEventListener('click', () => {
+          const id = el.getAttribute('data-reveal-photo');
+          revealMemberCard(id, $(`#member-${id}`));
+        });
+      });
+      $$('[data-toggle-reveal]', $('#duo-grid')).forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-toggle-reveal');
+          const card = $(`#member-${id}`);
+          if (revealedIds.has(id)) {
+            revealedIds.delete(id);
+            card.classList.remove('is-revealed');
+            btn.textContent = 'Reveal photo';
+          } else {
+            revealMemberCard(id, card);
+          }
+        });
+      });
     }
 
     // Bind story name buttons ONCE (hover peek + click-to-spotlight)
