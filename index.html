@@ -1831,6 +1831,89 @@
       opacity: 1;
     }
 
+    /* RGB Glitch / VHS Split Reveal layers */
+    .glitch-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      opacity: 0;
+      mix-blend-mode: screen;
+      will-change: transform, clip-path, opacity;
+    }
+
+    .glitch-layer--r { filter: drop-shadow(0 0 0 #ff2a85) saturate(2.2) hue-rotate(-35deg); }
+    .glitch-layer--c { filter: saturate(2.2) hue-rotate(155deg); }
+
+    .spotlight-scanbar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 10px;
+      top: -12px;
+      pointer-events: none;
+      opacity: 0;
+      background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.5), rgba(180, 107, 255, 0.45), transparent);
+      z-index: 4;
+    }
+
+    .spotlight-photo-box.is-glitching .glitch-layer--r {
+      animation: vhsSplitR 0.48s steps(2, end) forwards;
+    }
+
+    .spotlight-photo-box.is-glitching .glitch-layer--c {
+      animation: vhsSplitC 0.48s steps(2, end) forwards;
+    }
+
+    .spotlight-photo-box.is-glitching .spotlight-img {
+      animation: vhsJitter 0.48s steps(2, end) forwards;
+    }
+
+    .spotlight-photo-box.is-glitching .spotlight-scanbar {
+      animation: vhsScan 0.52s linear forwards;
+    }
+
+    @keyframes vhsSplitR {
+      0%   { opacity: 0.9; transform: translate3d(-16px, -2px, 0) scale(1.04); clip-path: inset(0 0 65% 0); }
+      20%  { opacity: 0.85; transform: translate3d(14px, 3px, 0) scale(1.02); clip-path: inset(28% 0 38% 0); }
+      42%  { opacity: 0.78; transform: translate3d(-12px, -3px, 0) scale(1.03); clip-path: inset(60% 0 12% 0); }
+      65%  { opacity: 0.55; transform: translate3d(8px, 1px, 0) scale(1.01); clip-path: inset(15% 0 55% 0); }
+      85%  { opacity: 0.3; transform: translate3d(-4px, 0, 0); clip-path: inset(40% 0 40% 0); }
+      100% { opacity: 0; transform: translate3d(0, 0, 0); clip-path: inset(0 0 0 0); }
+    }
+
+    @keyframes vhsSplitC {
+      0%   { opacity: 0.9; transform: translate3d(16px, 2px, 0) scale(1.04); clip-path: inset(58% 0 0 0); }
+      20%  { opacity: 0.85; transform: translate3d(-14px, -2px, 0) scale(1.02); clip-path: inset(18% 0 52% 0); }
+      42%  { opacity: 0.75; transform: translate3d(11px, 2px, 0) scale(1.03); clip-path: inset(42% 0 24% 0); }
+      65%  { opacity: 0.5; transform: translate3d(-7px, -1px, 0) scale(1.01); clip-path: inset(70% 0 8% 0); }
+      85%  { opacity: 0.25; transform: translate3d(3px, 0, 0); clip-path: inset(10% 0 65% 0); }
+      100% { opacity: 0; transform: translate3d(0, 0, 0); clip-path: inset(0 0 0 0); }
+    }
+
+    @keyframes vhsJitter {
+      0%   { transform: translateX(-6px) scale(1.05); filter: contrast(1.45) saturate(0.2); }
+      25%  { transform: translateX(5px) scale(1.03); filter: contrast(1.25) saturate(0.6); }
+      50%  { transform: translateX(-4px) scale(1.02); filter: contrast(1.15) saturate(0.9); }
+      75%  { transform: translateX(2px) scale(1.01); }
+      100% { transform: translateX(0) scale(1); filter: contrast(1.04) saturate(1); }
+    }
+
+    @keyframes vhsScan {
+      0%   { top: -10px; opacity: 0.9; }
+      100% { top: 105%; opacity: 0; }
+    }
+
+    .spotlight-hint {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
     .spotlight-info {
       padding: clamp(1.4rem, 3.5vw, 2.3rem);
       display: flex;
@@ -2324,11 +2407,14 @@
     <div class="modal-dialog spotlight-dialog">
       <button type="button" class="modal-close" id="sp-close" aria-label="Close photo spotlight" style="z-index: 5; background: rgba(0,0,0,0.75);">×</button>
       <div class="spotlight-grid">
-        <div class="spotlight-photo-box" id="sp-box">
+        <div class="spotlight-photo-box" id="sp-box" title="Tap for RGB glitch replay">
           <span class="cutout-tag" id="sp-cutout"></span>
           <span class="member-status" id="sp-status"></span>
           <img class="spotlight-img" id="sp-img" src="" alt="" />
-          <div class="spotlight-sheen" aria-hidden="true"></div>
+          <img class="glitch-layer glitch-layer--r" id="sp-glitch-r" src="" alt="" aria-hidden="true" />
+          <img class="glitch-layer glitch-layer--c" id="sp-glitch-c" src="" alt="" aria-hidden="true" />
+          <div class="spotlight-scanbar" aria-hidden="true"></div>
+          <div class="spotlight-sheen" id="sp-sheen" aria-hidden="true"></div>
         </div>
         <div class="spotlight-info">
           <span class="mono" id="sp-ticket" style="font-size: 0.68rem; letter-spacing: 0.14em; color: #8a8a8a;"></span>
@@ -2337,7 +2423,10 @@
           <div id="sp-detail"></div>
           <div class="btn-row" style="justify-content: flex-start; margin-top: 0.35rem;">
             <button type="button" class="btn btn-yellow" id="sp-switch">View other founder →</button>
+            <button type="button" class="btn btn-outline" id="sp-glitch-btn" style="padding: 0.65rem 1rem; font-size: 0.66rem;">Glitch ↻</button>
+            <button type="button" class="btn btn-outline" id="sp-gyro-btn" style="padding: 0.65rem 1rem; font-size: 0.66rem; display: none;">Enable Gyro 3D</button>
           </div>
+          <span class="spotlight-hint">Tap photo to replay VHS glitch · Tilt phone for 3D depth</span>
         </div>
       </div>
     </div>
@@ -2612,6 +2701,15 @@
     const photoModal = $('#photo-modal');
     let spCurrentId = null;
 
+    function triggerSpotlightGlitch() {
+      if (reduced || !spBox) return;
+      spBox.classList.remove('is-glitching');
+      void spBox.offsetWidth; // force reflow to replay CSS animation cleanly
+      spBox.classList.add('is-glitching');
+      clearTimeout(spBox._gT);
+      spBox._gT = setTimeout(() => spBox.classList.remove('is-glitching'), 560);
+    }
+
     function openSpotlight(id) {
       const raw = CONFIG.friends.find((x) => x.id === id);
       if (!raw) return;
@@ -2623,6 +2721,10 @@
       $('#sp-img').src = f.photo;
       $('#sp-img').alt = `Portrait of ${f.name}`;
       $('#sp-img').style.objectPosition = f.photoPosition;
+      $('#sp-glitch-r').src = f.photo;
+      $('#sp-glitch-r').style.objectPosition = f.photoPosition;
+      $('#sp-glitch-c').src = f.photo;
+      $('#sp-glitch-c').style.objectPosition = f.photoPosition;
       $('#sp-cutout').textContent = f.shortName;
       $('#sp-status').textContent = f.status;
       $('#sp-ticket').textContent = f.ticketCode;
@@ -2639,14 +2741,20 @@
         };
       }
       openM(photoModal);
+      setTimeout(triggerSpotlightGlitch, 90);
       burst(window.innerWidth / 2, window.innerHeight * 0.45, 24);
     }
 
     $('#sp-close').addEventListener('click', () => closeM(photoModal));
     photoModal.addEventListener('click', (e) => { if (e.target === photoModal) closeM(photoModal); });
 
-    // Interactive holographic tilt on spotlight portrait
+    // Interactive holographic tilt on spotlight portrait + tap to replay VHS glitch
     const spBox = $('#sp-box');
+    const spSheen = $('#sp-sheen');
+    $('#sp-glitch-btn').addEventListener('click', triggerSpotlightGlitch);
+    if (spBox) {
+      spBox.addEventListener('click', triggerSpotlightGlitch);
+    }
     if (spBox && window.matchMedia('(pointer: fine)').matches) {
       spBox.addEventListener('pointermove', (e) => {
         const r = spBox.getBoundingClientRect();
@@ -2654,12 +2762,75 @@
         const py = (e.clientY - r.top) / r.height;
         spBox.style.setProperty('--sx', `${(px * 100).toFixed(1)}%`);
         spBox.style.setProperty('--sy', `${(py * 100).toFixed(1)}%`);
-        $('#sp-img').style.transform = `scale(1.05) rotateY(${((px - 0.5) * 9).toFixed(1)}deg) rotateX(${((0.5 - py) * 7).toFixed(1)}deg)`;
+        if (!spBox.classList.contains('is-glitching')) {
+          $('#sp-img').style.transform = `scale(1.05) rotateY(${((px - 0.5) * 11).toFixed(1)}deg) rotateX(${((0.5 - py) * 9).toFixed(1)}deg)`;
+        }
       });
       spBox.addEventListener('pointerleave', () => {
-        $('#sp-img').style.transform = 'scale(1)';
+        if (!spBox.classList.contains('is-glitching')) $('#sp-img').style.transform = 'scale(1)';
       });
     }
+
+    /* =========================================================
+       MOBILE GYROSCOPE 3D TILT (Android Auto + iOS Permission)
+       ========================================================= */
+    (function initGyro() {
+      if (reduced || !('DeviceOrientationEvent' in window)) return;
+      const gyroBtn = $('#sp-gyro-btn');
+      const heroFan = $('#hero-fan');
+      let tRx = 0, tRy = 0, cRx = 0, cRy = 0, active = false;
+
+      function onOrient(e) {
+        if (e.gamma === null || e.beta === null) return;
+        const g = Math.max(-28, Math.min(28, e.gamma));       // left / right
+        const b = Math.max(-28, Math.min(28, e.beta - 38));   // forward / back (resting phone angle)
+        tRy = (g / 28) * 12;
+        tRx = (-b / 28) * 10;
+      }
+
+      function tickGyro() {
+        requestAnimationFrame(tickGyro);
+        if (!active || document.hidden) return;
+        cRx += (tRx - cRx) * 0.1;
+        cRy += (tRy - cRy) * 0.1;
+
+        if (photoModal.classList.contains('is-open') && spBox && !spBox.classList.contains('is-glitching')) {
+          $('#sp-img').style.transform = `scale(1.06) rotateY(${cRy.toFixed(2)}deg) rotateX(${cRx.toFixed(2)}deg)`;
+          spBox.style.setProperty('--sx', `${(50 + cRy * 3).toFixed(1)}%`);
+          spBox.style.setProperty('--sy', `${(50 - cRx * 3).toFixed(1)}%`);
+          if (spSheen) spSheen.style.opacity = '0.9';
+        }
+        if (heroFan && window.scrollY < window.innerHeight) {
+          heroFan.style.transform = `rotateY(${(cRy * 0.35).toFixed(2)}deg) rotateX(${(cRx * 0.25).toFixed(2)}deg)`;
+        }
+      }
+
+      function enableGyro() {
+        if (active) return;
+        active = true;
+        window.addEventListener('deviceorientation', onOrient, true);
+        if (gyroBtn) gyroBtn.style.display = 'none';
+        tickGyro();
+        toast('Gyro 3D enabled — tilt your phone!');
+      }
+
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        // iOS 13+: show clean permission button inside spotlight modal
+        if (gyroBtn) {
+          gyroBtn.style.display = '';
+          gyroBtn.addEventListener('click', () => {
+            DeviceOrientationEvent.requestPermission()
+              .then((res) => { if (res === 'granted') enableGyro(); else toast('Gyro permission denied'); })
+              .catch(() => toast('Gyro unavailable'));
+          });
+        }
+      } else if (window.matchMedia('(pointer: coarse)').matches) {
+        // Android / touch devices: enable smoothly without popup
+        active = true;
+        window.addEventListener('deviceorientation', onOrient, true);
+        tickGyro();
+      }
+    })();
 
     /* =========================================================
        MODALS (Project Detail, Add Project, Edit Profile)
