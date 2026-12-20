@@ -1714,6 +1714,146 @@
     /* Toast & Confetti */
     #confetti-canvas { position: fixed; inset: 0; z-index: 9990; pointer-events: none; }
 
+    /* =========================================================
+       FLOATING HOVER PEEK CARD + CLICK-ON-NAME PHOTO SPOTLIGHT
+       ========================================================= */
+    .story-name {
+      display: inline-block;
+    }
+
+    .hover-peek {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 210px;
+      aspect-ratio: 4 / 5;
+      border-radius: 14px;
+      border: 2px solid var(--accent);
+      background: #08070c;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 8500;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), 0 0 36px rgba(var(--accent-rgb), 0.35);
+      opacity: 0;
+      transform: translate3d(-999px, -999px, 0) scale(0.7) rotate(-8deg);
+      transition: opacity 0.25s ease, transform 0.38s var(--ease-expo);
+      will-change: transform, opacity;
+    }
+
+    .hover-peek.is-visible {
+      opacity: 1;
+    }
+
+    .hover-peek img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .hover-peek-label {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      padding: 0.24rem 0.6rem;
+      background: var(--accent);
+      color: #000;
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      box-shadow: 3px 3px 0 #000;
+    }
+
+    .member-photo-wrap,
+    .member-name {
+      cursor: pointer;
+    }
+
+    /* Cinematic Portrait Spotlight Modal */
+    .spotlight-dialog {
+      width: min(860px, 100%);
+      padding: 0;
+      overflow: hidden;
+      border: 1.5px solid var(--accent);
+      background: #07060b;
+    }
+
+    .spotlight-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+
+    @media (min-width: 720px) {
+      .spotlight-grid {
+        grid-template-columns: 0.95fr 1.05fr;
+      }
+    }
+
+    .spotlight-photo-box {
+      position: relative;
+      aspect-ratio: 4 / 5;
+      max-height: 76svh;
+      width: 100%;
+      overflow: hidden;
+      background: #000;
+      perspective: 900px;
+    }
+
+    .spotlight-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(100%) contrast(1.1);
+      clip-path: inset(10% 10% 10% 10%);
+      transform: scale(1.14);
+      transition:
+        clip-path 0.72s var(--ease-expo),
+        transform 0.85s var(--ease-expo),
+        filter 0.9s 0.2s var(--ease-expo);
+    }
+
+    .modal-backdrop.is-open .spotlight-img {
+      clip-path: inset(0% 0% 0% 0%);
+      transform: scale(1);
+      filter: grayscale(0%) contrast(1.04);
+    }
+
+    .spotlight-sheen {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at var(--sx, 50%) var(--sy, 40%), rgba(180, 107, 255, 0.28), transparent 55%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .spotlight-photo-box:hover .spotlight-sheen {
+      opacity: 1;
+    }
+
+    .spotlight-info {
+      padding: clamp(1.4rem, 3.5vw, 2.3rem);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1rem;
+    }
+
+    .spotlight-name {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 4.5vw, 3.2rem);
+      line-height: 0.96;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #fff;
+    }
+
+    .spotlight-sub {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: var(--accent);
+    }
+
     .toast {
       position: fixed;
       left: 50%;
@@ -2000,8 +2140,8 @@
         <span class="tracked-label">O U R &nbsp; S T O R Y</span>
         <p class="story-copy">
           Great ideas rarely start inside boardrooms. They spark at midnight between two friends —
-          <a href="#duo" class="story-name">Sai Jishnu Nath</a> and
-          <a href="#duo" class="story-name">Rayirth Reddy</a> —
+          <button type="button" class="story-name" data-open-photo="jishnu" style="background:none;border-top:none;border-left:none;border-right:none;font:inherit;">Sai Jishnu Nath</button> and
+          <button type="button" class="story-name" data-open-photo="rayirth" style="background:none;border-top:none;border-left:none;border-right:none;font:inherit;">Rayirth Reddy</button> —
           with 100 browser tabs open, endless side quests, and a refusal to stop wondering <em>“what if?”</em>.
           Sochify (from <em>soch</em> + amplify) is our digital lab: a place to introduce who we are, document how we think, and launch every prototype we dare to finish.
         </p>
@@ -2170,6 +2310,36 @@
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Floating Hover Peek Card for Story Names -->
+  <div class="hover-peek" id="hover-peek" aria-hidden="true">
+    <img id="hover-peek-img" src="" alt="" />
+    <span class="hover-peek-label" id="hover-peek-label"></span>
+  </div>
+
+  <!-- Cinematic Photo Spotlight Modal -->
+  <div class="modal-backdrop" id="photo-modal" role="dialog" aria-modal="true" aria-labelledby="sp-name" aria-hidden="true">
+    <div class="modal-dialog spotlight-dialog">
+      <button type="button" class="modal-close" id="sp-close" aria-label="Close photo spotlight" style="z-index: 5; background: rgba(0,0,0,0.75);">×</button>
+      <div class="spotlight-grid">
+        <div class="spotlight-photo-box" id="sp-box">
+          <span class="cutout-tag" id="sp-cutout"></span>
+          <span class="member-status" id="sp-status"></span>
+          <img class="spotlight-img" id="sp-img" src="" alt="" />
+          <div class="spotlight-sheen" aria-hidden="true"></div>
+        </div>
+        <div class="spotlight-info">
+          <span class="mono" id="sp-ticket" style="font-size: 0.68rem; letter-spacing: 0.14em; color: #8a8a8a;"></span>
+          <h3 class="spotlight-name" id="sp-name"></h3>
+          <p class="spotlight-sub" id="sp-sub"></p>
+          <div id="sp-detail"></div>
+          <div class="btn-row" style="justify-content: flex-start; margin-top: 0.35rem;">
+            <button type="button" class="btn btn-yellow" id="sp-switch">View other founder →</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -2391,13 +2561,13 @@
         const f = getFriend(raw);
         return `
           <article class="member-card" id="member-${esc(f.id)}">
-            <div class="member-photo-wrap">
+            <div class="member-photo-wrap" data-open-photo="${esc(f.id)}" title="Click to open spotlight">
               <span class="cutout-tag">${esc(f.shortName)}</span>
               <span class="member-status">${esc(f.status)}</span>
               <img class="member-photo" src="${esc(f.photo)}" alt="Portrait of ${esc(f.name)}" loading="lazy" style="object-position: ${esc(f.photoPosition)};" />
             </div>
             <div class="member-meta">
-              <h3 class="member-name">${esc(f.name)}</h3>
+              <h3 class="member-name" data-open-photo="${esc(f.id)}">${esc(f.name)}</h3>
               <p class="member-subtitle">${esc(f.subtitle)}</p>
             </div>
             <div class="member-detail">${buildFactsHtml(f)}</div>
@@ -2409,6 +2579,86 @@
 
       $$('[data-spark]').forEach((row) => row.addEventListener('click', (e) => burst(e.clientX, e.clientY, 22)));
       $$('[data-edit]').forEach((b) => b.addEventListener('click', () => openEditProfile(b.getAttribute('data-edit'))));
+      $$('[data-open-photo]', $('#duo-grid')).forEach((el) => el.addEventListener('click', () => openSpotlight(el.getAttribute('data-open-photo'))));
+    }
+
+    // Bind story name buttons ONCE (hover peek + click-to-spotlight)
+    const peekEl = $('#hover-peek');
+    $$('#about-us [data-open-photo]').forEach((btn) => {
+      const id = btn.getAttribute('data-open-photo');
+      btn.addEventListener('click', () => openSpotlight(id));
+      btn.addEventListener('pointerenter', () => {
+        if (!window.matchMedia('(pointer: fine)').matches) return;
+        const raw = CONFIG.friends.find((x) => x.id === id);
+        if (!raw) return;
+        $('#hover-peek-img').src = raw.photo;
+        $('#hover-peek-img').style.objectPosition = raw.photoPosition;
+        $('#hover-peek-label').textContent = raw.shortName;
+        peekEl.classList.add('is-visible');
+      });
+      btn.addEventListener('pointermove', (e) => {
+        if (!window.matchMedia('(pointer: fine)').matches) return;
+        const tilt = id === 'jishnu' ? -5 : 5;
+        peekEl.style.transform = `translate3d(${e.clientX + 22}px, ${e.clientY - 140}px, 0) scale(1) rotate(${tilt}deg)`;
+      });
+      btn.addEventListener('pointerleave', () => {
+        peekEl.classList.remove('is-visible');
+      });
+    });
+
+    /* =========================================================
+       HOVER PEEK CARD & CINEMATIC PHOTO SPOTLIGHT
+       ========================================================= */
+    const photoModal = $('#photo-modal');
+    let spCurrentId = null;
+
+    function openSpotlight(id) {
+      const raw = CONFIG.friends.find((x) => x.id === id);
+      if (!raw) return;
+      const f = getFriend(raw);
+      const other = CONFIG.friends.find((x) => x.id !== id);
+      spCurrentId = id;
+
+      if (peekEl) peekEl.classList.remove('is-visible');
+      $('#sp-img').src = f.photo;
+      $('#sp-img').alt = `Portrait of ${f.name}`;
+      $('#sp-img').style.objectPosition = f.photoPosition;
+      $('#sp-cutout').textContent = f.shortName;
+      $('#sp-status').textContent = f.status;
+      $('#sp-ticket').textContent = f.ticketCode;
+      $('#sp-name').textContent = f.name;
+      $('#sp-sub').textContent = f.subtitle;
+      $('#sp-detail').innerHTML = buildFactsHtml(f);
+      $$('[data-spark]', $('#sp-detail')).forEach((r) => r.addEventListener('click', (e) => burst(e.clientX, e.clientY, 22)));
+
+      if (other) {
+        $('#sp-switch').textContent = `View ${other.shortName} →`;
+        $('#sp-switch').onclick = () => {
+          closeM(photoModal);
+          setTimeout(() => openSpotlight(other.id), 140);
+        };
+      }
+      openM(photoModal);
+      burst(window.innerWidth / 2, window.innerHeight * 0.45, 24);
+    }
+
+    $('#sp-close').addEventListener('click', () => closeM(photoModal));
+    photoModal.addEventListener('click', (e) => { if (e.target === photoModal) closeM(photoModal); });
+
+    // Interactive holographic tilt on spotlight portrait
+    const spBox = $('#sp-box');
+    if (spBox && window.matchMedia('(pointer: fine)').matches) {
+      spBox.addEventListener('pointermove', (e) => {
+        const r = spBox.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width;
+        const py = (e.clientY - r.top) / r.height;
+        spBox.style.setProperty('--sx', `${(px * 100).toFixed(1)}%`);
+        spBox.style.setProperty('--sy', `${(py * 100).toFixed(1)}%`);
+        $('#sp-img').style.transform = `scale(1.05) rotateY(${((px - 0.5) * 9).toFixed(1)}deg) rotateX(${((0.5 - py) * 7).toFixed(1)}deg)`;
+      });
+      spBox.addEventListener('pointerleave', () => {
+        $('#sp-img').style.transform = 'scale(1)';
+      });
     }
 
     /* =========================================================
@@ -2603,6 +2853,7 @@
       const tag = (e.target.tagName || '').toLowerCase();
       if (e.key === 'Escape') {
         if (termOverlay.classList.contains('is-open')) closeTerm();
+        else if (photoModal.classList.contains('is-open')) closeM(photoModal);
         else if (epModal.classList.contains('is-open')) closeM(epModal);
         else if (addModal.classList.contains('is-open')) closeM(addModal);
         else if (detailModal.classList.contains('is-open')) closeM(detailModal);
